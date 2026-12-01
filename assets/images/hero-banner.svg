@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 180" width="720" height="180" role="img" aria-label="英語單字闖關大冒險主視覺">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="720" y2="180" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="50%" stop-color="#1E1B4B"/>
+      <stop offset="100%" stop-color="#0F172A"/>
+    </linearGradient>
+    <linearGradient id="goldGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FDE047"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+    <linearGradient id="accentLine" x1="120" y1="0" x2="600" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#38BDF8" stop-opacity="1"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Symmetric Frame -->
+  <rect x="4" y="4" width="712" height="172" rx="22" fill="url(#bgGrad)" stroke="#6366F1" stroke-width="3"/>
+  <rect x="14" y="14" width="692" height="152" rx="16" fill="none" stroke="#38BDF8" stroke-opacity="0.3" stroke-width="1.5" stroke-dasharray="8 6"/>
+
+  <!-- Symmetric Left & Right Star Medallions -->
+  <g transform="translate(86, 90)">
+    <circle cx="0" cy="0" r="42" fill="#312E81" stroke="#818CF8" stroke-width="2.5"/>
+    <polygon points="0,-24 7,-8 25,-6 12,6 15,23 0,14 -15,23 -12,6 -25,-6 -7,-8" fill="url(#goldGrad)"/>
+    <text x="0" y="36" text-anchor="middle" fill="#E0E7FF" font-family="'Microsoft JhengHei', 'PingFang TC', sans-serif" font-size="12" font-weight="700">國一題庫</text>
+  </g>
+
+  <g transform="translate(634, 90)">
+    <circle cx="0" cy="0" r="42" fill="#312E81" stroke="#818CF8" stroke-width="2.5"/>
+    <polygon points="0,-24 7,-8 25,-6 12,6 15,23 0,14 -15,23 -12,6 -25,-6 -7,-8" fill="url(#goldGrad)"/>
+    <text x="0" y="36" text-anchor="middle" fill="#E0E7FF" font-family="'Microsoft JhengHei', 'PingFang TC', sans-serif" font-size="12" font-weight="700">國二題庫</text>
+  </g>
+
+  <!-- Center Focal Title (Traditional Chinese) -->
+  <text x="360" y="68" text-anchor="middle" fill="url(#goldGrad)" font-family="'Microsoft JhengHei', 'PingFang TC', sans-serif" font-size="34" font-weight="900" letter-spacing="3">英語單字闖關大冒險</text>
+  <line x1="140" y1="86" x2="580" y2="86" stroke="url(#accentLine)" stroke-width="2"/>
+  <text x="360" y="114" text-anchor="middle" fill="#F8FAFC" font-family="'Microsoft JhengHei', 'PingFang TC', sans-serif" font-size="16" font-weight="700" letter-spacing="2">打地鼠 ・ 射飛鏢 ・ 貪食蛇 ・ 接水果</text>
+  <rect x="235" y="128" width="250" height="26" rx="13" fill="#4338CA"/>
+  <text x="360" y="146" text-anchor="middle" fill="#E0E7FF" font-family="'Microsoft JhengHei', 'PingFang TC', sans-serif" font-size="13" font-weight="600">自選單元題號 ｜ 滿分十星挑戰</text>
+</svg>

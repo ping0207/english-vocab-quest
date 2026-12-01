@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>英語單字闖關大冒險｜國中英語單字記憶遊戲</title>
+  <link rel="stylesheet" href="src/style.css" />
+</head>
+<body>
+  <!-- 頂部狀態列 -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-badge">🎮 單字闖關</span>
+        <span id="hud-player" class="hud-pill hidden">👤 挑戰者：<strong id="hud-player-name">-</strong></span>
+        <span id="hud-range" class="hud-pill hidden">📚 <span id="hud-range-text">-</span></span>
+      </div>
+      <div class="topbar-actions">
+        <div class="speed-QuickBar" role="group" aria-label="即時切換遊戲速度">
+          <button type="button" class="speed-pill active" data-speed="slow">🐢 慢速</button>
+          <button type="button" class="speed-pill" data-speed="normal">🚶 標準</button>
+          <button type="button" class="speed-pill" data-speed="fast">⚡ 快速</button>
+        </div>
+        <span id="hud-total-stars" class="hud-pill star-pill hidden">⭐ 總星數：<strong id="hud-total-stars-num">0</strong> / 40</span>
+        <button id="btn-bgm-toggle" type="button" class="btn-ghost" aria-label="切換背景音樂">
+          🔊 緊張配樂：開
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 畫面 1：挑戰者設定與自選題庫範圍 -->
+    <section id="screen-setup" class="card setup-card">
+      <div class="hero-visual">
+        <img src="assets/images/hero-banner.svg" alt="英語單字闖關大冒險主視覺" class="hero-img" />
+      </div>
+
+      <form id="setup-form" class="setup-grid" novalidate>
+        <!-- 1. 挑戰者名字 -->
+        <div class="field-group full-width">
+          <label for="input-player-name" class="field-label">1. 輸入挑戰者名字</label>
+          <input
+            id="input-player-name"
+            type="text"
+            maxlength="16"
+            placeholder="請輸入正向帥氣的暱稱或姓名（最多 16 字）"
+            autocomplete="off"
+            required
+          />
+          <p id="name-error" class="error-msg hidden" role="alert"></p>
+          <p class="field-hint">系統設有安全守門員：禁止不雅字、人身攻擊與歧視、色情與暴力、變體與諧音文字。</p>
+        </div>
+
+        <!-- 2. 年級題庫選擇 -->
+        <div class="field-group">
+          <label for="select-grade" class="field-label">2. 選擇年級單字集</label>
+          <select id="select-grade">
+            <option value="g7">115 翰林國一單字集（Unit 1 ～ Unit 6）</option>
+            <option value="g8">國二國中英語單字集（Unit 1 ～ Unit 6）</option>
+          </select>
+        </div>
+
+        <!-- 3. 單元選擇 -->
+        <div class="field-group">
+          <label for="select-unit" class="field-label">3. 選擇出題單元</label>
+          <select id="select-unit"></select>
+        </div>
+
+        <!-- 4. 單字題號範圍 -->
+        <div class="field-group full-width">
+          <div class="range-header">
+            <span class="field-label">4. 自選單字題號範圍</span>
+            <span id="range-count-badge" class="count-badge">共 0 個單字</span>
+          </div>
+
+          <div class="preset-row" role="group" aria-label="快速範圍選擇">
+            <button type="button" class="chip active" data-preset="all">全部單字</button>
+            <button type="button" class="chip" data-preset="1-12">第 1 ～ 12 個單字</button>
+            <button type="button" class="chip" data-preset="1-20">第 1 ～ 20 個單字</button>
+            <button type="button" class="chip" data-preset="custom">自訂起訖題號</button>
+          </div>
+
+          <div class="range-inputs">
+            <label>
+              起始第
+              <input id="input-start-idx" type="number" min="1" value="1" />
+              個
+            </label>
+            <span class="range-sep">～</span>
+            <label>
+              結束第
+              <input id="input-end-idx" type="number" min="1" value="29" />
+              個單字
+            </label>
+            <span id="unit-max-hint" class="range-max-hint">（本單元共 29 個）</span>
+          </div>
+          <p id="range-error" class="error-msg hidden" role="alert"></p>
+
+          <details class="vocab-preview">
+            <summary>📖 點此預覽本次選取範圍的單字清單</summary>
+            <div id="vocab-preview-list" class="vocab-preview-grid"></div>
+          </details>
+        </div>
+
+        <!-- 5. 遊戲速度選擇 -->
+        <div class="field-group full-width">
+          <span class="field-label">5. 選擇闖關速度（遊戲中也可隨時於上方切換）</span>
+          <div class="speed-select-grid" role="group" aria-label="選擇闖關速度">
+            <button type="button" class="speed-card active" data-speed="slow">
+              <span class="speed-card-title">🐢 慢速（推薦預設）</span>
+              <span class="speed-card-desc">地鼠停留久、貪食蛇慢速好轉彎、答題時間充裕</span>
+            </button>
+            <button type="button" class="speed-card" data-speed="normal">
+              <span class="speed-card-title">🚶 標準</span>
+              <span class="speed-card-desc">適中移動速度與節奏，適合熟悉單字後練習</span>
+            </button>
+            <button type="button" class="speed-card" data-speed="fast">
+              <span class="speed-card-title">⚡ 快速</span>
+              <span class="speed-card-desc">緊湊街機挑戰速度，考驗瞬間反應力</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="stage-strip full-width">
+          <img src="assets/images/stage-icons.svg" alt="四大關卡視覺導覽圖" class="stage-strip-img" />
+        </div>
+
+        <div class="setup-submit full-width">
+          <button type="submit" class="btn-primary btn-xl">🚀 進入四大關卡大廳！</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- 畫面 2：闖關大廳 -->
+    <section id="screen-lobby" class="card hidden">
+      <div class="lobby-header">
+        <div>
+          <h1 class="section-title">🏆 四大關卡挑戰大廳</h1>
+          <p class="section-sub">每關共 10 題，答對 1 題獲得 1 顆星星（滿分 10 顆星）。可依序闖關或任選關卡練習！</p>
+        </div>
+        <div class="lobby-header-btns">
+          <button id="btn-change-range" type="button" class="btn-secondary">⚙️ 更換範圍／挑戰者</button>
+          <button id="btn-view-cert" type="button" class="btn-gold">🎖️ 查看四關總成績</button>
+        </div>
+      </div>
+
+      <div class="lobby-grid">
+        <article class="stage-card" data-stage="1">
+          <div class="stage-num">STAGE 01 ｜ 中翻英</div>
+          <h2>🔨 打地鼠</h2>
+          <p>看上方<strong>中文意思</strong>，從冒出地洞的英文地鼠中，快速敲中正確的英文單字！</p>
+          <div class="stage-record" id="record-stage-1">尚未挑戰（最高 0 / 10 ⭐）</div>
+          <button type="button" class="btn-primary btn-start-stage" data-stage="1">開始第一關</button>
+        </article>
+
+        <article class="stage-card" data-stage="2">
+          <div class="stage-num">STAGE 02 ｜ 中翻英</div>
+          <h2>🎯 射飛鏢</h2>
+          <p>看上方<strong>中文意思</strong>，鎖定畫面中移動的英文單字標靶，點擊射出飛鏢命中目標！</p>
+          <div class="stage-record" id="record-stage-2">尚未挑戰（最高 0 / 10 ⭐）</div>
+          <button type="button" class="btn-primary btn-start-stage" data-stage="2">開始第二關</button>
+        </article>
+
+        <article class="stage-card" data-stage="3">
+          <div class="stage-num">STAGE 03 ｜ 英翻中</div>
+          <h2>🐍 貪食蛇</h2>
+          <p>看上方<strong>英文單字</strong>，用方向鍵或螢幕十字鍵操控貪食蛇，吃掉正確中文意思的大力丸！</p>
+          <div class="stage-record" id="record-stage-3">尚未挑戰（最高 0 / 10 ⭐）</div>
+          <button type="button" class="btn-primary btn-start-stage" data-stage="3">開始第三關</button>
+        </article>
+
+        <article class="stage-card" data-stage="4">
+          <div class="stage-num">STAGE 04 ｜ 英翻中</div>
+          <h2>🍎 接水果</h2>
+          <p>看上方<strong>英文單字</strong>，左右移動果籃接住樹上掉落的正確中文意思水果！</p>
+          <div class="stage-record" id="record-stage-4">尚未挑戰（最高 0 / 10 ⭐）</div>
+          <button type="button" class="btn-primary btn-start-stage" data-stage="4">開始第四關</button>
+        </article>
+      </div>
+    </section>
+
+    <!-- 畫面 3：關卡進行舞台 -->
+    <section id="screen-stage" class="card stage-screen hidden">
+      <div class="stage-hud">
+        <div class="stage-hud-left">
+          <button id="btn-quit-stage" type="button" class="btn-ghost btn-sm">← 返回大廳</button>
+          <span id="stage-title-badge" class="stage-badge">第一關：打地鼠</span>
+        </div>
+        <div class="stage-hud-right">
+          <span id="stage-q-progress" class="q-progress">第 1 / 10 題</span>
+          <span id="stage-live-stars" class="live-stars">⭐ 0</span>
+        </div>
+      </div>
+
+      <div class="timer-track" aria-label="本題倒數計時">
+        <div id="timer-bar" class="timer-bar"></div>
+      </div>
+
+      <div class="prompt-box">
+        <span id="prompt-dir-label" class="prompt-dir">目標中文意思</span>
+        <div class="prompt-main-row">
+          <h2 id="prompt-target-text" class="prompt-text">—</h2>
+          <button id="btn-speak-word" type="button" class="btn-speak hidden" title="播放英文發音">🔊 發音</button>
+        </div>
+        <p id="stage-feedback" class="stage-feedback" aria-live="polite">準備出擊！</p>
+      </div>
+
+      <!-- 動態遊戲舞台區 -->
+      <div id="game-arena" class="game-arena"></div>
+    </section>
+
+    <!-- 畫面 4：單關結算評價 -->
+    <section id="screen-result" class="card result-card hidden">
+      <div class="result-badge" id="result-stage-name">第一關完成</div>
+      <h2 class="result-player-line"><span id="result-player-name">挑戰者</span> 的闖關成果</h2>
+
+      <div id="result-stars-visual" class="stars-row" aria-label="獲得星星數"></div>
+      <div class="stars-score-num">獲得 <strong id="result-stars-count">0</strong> / 10 顆星星</div>
+
+      <div class="rank-banner">
+        <p id="result-rank-text" class="rank-text">Perfect! 非人類境界。</p>
+      </div>
+
+      <div id="result-sync-bar" class="sync-bar hidden" aria-live="polite">
+        <span id="result-sync-text">☁️ 正在同步成績紀錄...</span>
+        <button id="btn-retry-sync" type="button" class="btn-sync-retry hidden">重試同步</button>
+      </div>
+
+      <div id="result-mistakes-wrap" class="mistakes-box">
+        <h3>📝 本關待加強單字複習</h3>
+        <div id="result-mistakes-list" class="mistakes-list"></div>
+      </div>
+
+      <div class="result-actions">
+        <button id="btn-retry-stage" type="button" class="btn-secondary">🔄 重玩本關</button>
+        <button id="btn-next-stage" type="button" class="btn-primary">➡️ 挑戰下一關</button>
+        <button id="btn-back-lobby" type="button" class="btn-ghost">🏠 返回闖關大廳</button>
+      </div>
+    </section>
+
+    <!-- 畫面 5：四關總成績榮譽證書 -->
+    <section id="screen-summary" class="card result-card hidden">
+      <div class="result-badge">🎖️ 四大關卡總成績榮譽榜</div>
+      <h2 class="result-player-line">挑戰者：<span id="summary-player-name">-</span></h2>
+      <p id="summary-range-info" class="section-sub"></p>
+
+      <div class="summary-grid" id="summary-stages-grid"></div>
+
+      <div class="rank-banner">
+        <div class="stars-score-num">四關累計總星數：<strong id="summary-total-stars">0</strong> / 40 ⭐</div>
+        <p id="summary-overall-comment" class="rank-text"></p>
+      </div>
+
+      <div class="result-actions">
+        <button id="btn-summary-back" type="button" class="btn-primary">🏠 返回闖關大廳繼續挑戰</button>
+      </div>
+    </section>
+  </main>
+
+  <script src="src/config.js"></script>
+  <script src="src/reporter.js"></script>
+  <script src="src/vocab-data.js"></script>
+  <script src="src/name-filter.js"></script>
+  <script src="src/audio.js"></script>
+  <script src="src/game.js"></script>
+</body>
+</html>
