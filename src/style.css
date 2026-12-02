@@ -953,21 +953,181 @@ button {
 @media (max-width: 680px) {
   .setup-grid,
   .lobby-grid,
-  .snake-legend,
   .summary-grid,
   .speed-select-grid {
     grid-template-columns: 1fr;
   }
 
-  .mole-grid {
-    grid-template-columns: repeat(2, 1fr);
+  .card {
+    padding: 16px;
+  }
+
+  /* 闖關進行中（手機版）：精簡頂部列與題目區，確保題目＋遊戲面＋按鍵完整同屏免捲動 */
+  body.in-stage-mode .topbar-inner {
+    padding: 6px 10px;
+    justify-content: center;
+  }
+
+  body.in-stage-mode .brand,
+  body.in-stage-mode #hud-total-stars {
+    display: none !important;
+  }
+
+  body.in-stage-mode .topbar-actions {
+    width: 100%;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  body.in-stage-mode .speed-pill {
+    padding: 3px 9px;
+    font-size: 0.78rem;
+  }
+
+  body.in-stage-mode #btn-bgm-toggle {
+    padding: 4px 10px;
+    font-size: 0.78rem;
+  }
+
+  body.in-stage-mode .container {
+    margin: 6px auto 12px;
+    padding: 0 8px;
+  }
+
+  body.in-stage-mode .stage-screen.card {
+    padding: 10px;
+    border-radius: 14px;
+  }
+
+  .stage-hud {
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+
+  .stage-badge,
+  .q-progress,
+  .live-stars,
+  .stage-hud .btn-ghost {
+    padding: 3px 9px;
+    font-size: 0.8rem;
+  }
+
+  .timer-track {
+    height: 7px;
+    margin-bottom: 8px;
+  }
+
+  .prompt-box {
+    padding: 8px 10px;
+    margin-bottom: 8px;
+    border-radius: 12px;
+  }
+
+  .prompt-dir {
+    font-size: 0.75rem;
+  }
+
+  .prompt-main-row {
+    gap: 8px;
+    margin: 2px 0;
   }
 
   .prompt-text {
-    font-size: 1.45rem;
+    font-size: 1.32rem;
+    line-height: 1.25;
   }
 
-  .card {
-    padding: 18px;
+  .btn-speak {
+    padding: 4px 10px;
+    font-size: 0.78rem;
+  }
+
+  .stage-feedback {
+    font-size: 0.8rem;
+    min-height: 18px;
+    line-height: 1.25;
+  }
+
+  .game-arena {
+    min-height: 0;
+    padding: 8px;
+    border-radius: 14px;
+  }
+
+  /* 手機版打地鼠：2×3 緊湊高度，讓題目與 6 個地鼠洞完整同屏顯示 */
+  .mole-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin: 2px auto;
+  }
+
+  .mole-hole {
+    height: 104px;
+    border-radius: 14px;
+  }
+
+  .mole-critter {
+    width: 94%;
+    height: 94px;
+    border-radius: 26px 26px 10px 10px;
+    padding: 4px 4px;
+    border-width: 2.5px;
+  }
+
+  .mole-critter.up {
+    transform: translateY(4%);
+  }
+
+  .mole-face {
+    font-size: 1.05rem;
+    margin-bottom: 3px;
+  }
+
+  .mole-word-sign {
+    font-size: 0.95rem;
+    padding: 5px 4px;
+    width: 96%;
+    line-height: 1.15;
+  }
+
+  /* 手機版貪食蛇與控制器：雙欄緊湊選項卡＋精簡十字鍵，確保全部同屏 */
+  .arcade-canvas-wrap {
+    gap: 6px;
+  }
+
+  .snake-legend {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 5px;
+  }
+
+  .legend-pill {
+    padding: 4px 7px;
+    font-size: 0.84rem;
+    border-radius: 8px;
+    gap: 5px;
+  }
+
+  .legend-tag {
+    width: 21px;
+    height: 21px;
+    font-size: 0.8rem;
+  }
+
+  .touch-controls {
+    margin-top: 2px;
+    gap: 8px;
+  }
+
+  .dpad-grid {
+    grid-template-columns: repeat(3, 52px);
+    grid-template-rows: repeat(2, 38px);
+    gap: 4px;
+  }
+
+  .ctrl-btn {
+    min-width: 52px;
+    height: 38px;
+    font-size: 1.02rem;
+    border-radius: 8px;
   }
 }

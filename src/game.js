@@ -174,7 +174,18 @@
       (sec) => sec.classList.add("hidden")
     );
     target.classList.remove("hidden");
+    document.body.classList.toggle("in-stage-mode", target === el.screenStage);
     window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function setupHiDPICanvas(canvas, logicalW, logicalH) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    canvas.width = Math.round(logicalW * dpr);
+    canvas.height = Math.round(logicalH * dpr);
+    canvas.style.maxWidth = `${logicalW}px`;
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return ctx;
   }
 
   function stopActiveStage() {
@@ -692,11 +703,13 @@
   }
 
   // =========================================================================
-  // 關卡二：射飛鏢（Dart Target，中翻英）— 採用真實時間差 (dt) 物理校正
+  // 關卡二：射飛鏢（Dart Target，中翻英）— 響應式高清大字標靶＋真實時間差 (dt)
   // =========================================================================
   function mountDartTarget(q, onDone) {
-    const W = 760;
-    const H = 350;
+    const isMobile = window.innerWidth <= 680;
+    const arenaInnerW = Math.max(296, (el.gameArena.clientWidth || 350) - (isMobile ? 16 : 32));
+    const W = isMobile ? Math.min(420, arenaInnerW) : 760;
+    const H = isMobile ? 304 : 360;
     let elapsedMs = 0;
     let prevNow = performance.now();
     let ended = false;
@@ -704,26 +717,41 @@
 
     el.gameArena.innerHTML = `
       <div class="arcade-canvas-wrap">
-        <canvas class="arcade-canvas" width="${W}" height="${H}"></canvas>
+        <canvas class="arcade-canvas"></canvas>
       </div>
     `;
     const canvas = el.gameArena.querySelector("canvas");
-    const ctx = canvas.getContext("2d");
+    const ctx = setupHiDPICanvas(canvas, W, H);
+
+    const baseFontPx = isMobile ? 18 : 20;
+    const boxH = isMobile ? 42 : 46;
+    const laneTop = isMobile ? 38 : 54;
+    const laneGap = isMobile ? 58 : 66;
+    const dirSigns = shuffle([1, -1, 1, -1]);
 
     const targets = q.options.map((opt, idx) => {
-      const laneY = 58 + idx * 62;
-      const startX = 140 + ((idx * 150) % (W - 280));
-      const dirSign = idx % 2 === 0 ? 1 : -1;
-      const speedFactor = 0.88 + idx * 0.1;
+      let fontPx = baseFontPx;
+      ctx.font = `900 ${fontPx}px 'Microsoft JhengHei', sans-serif`;
+      const maxAllowedBoxW = W - 24;
+      while (fontPx > 13 && ctx.measureText(opt.en).width + 46 > maxAllowedBoxW) {
+        fontPx -= 1;
+        ctx.font = `900 ${fontPx}px 'Microsoft JhengHei', sans-serif`;
+      }
+      const textW = ctx.measureText(opt.en).width;
+      const boxW = Math.min(maxAllowedBoxW, Math.max(isMobile ? 124 : 156, textW + 44));
+      const margin = boxW / 2 + 10;
+      const span = Math.max(8, W - margin * 2);
+      const startX = margin + Math.random() * span;
+
       return {
         opt,
+        fontPx,
         x: startX,
-        y: laneY,
-        dirSign,
-        speedFactor,
-        r: 24,
-        boxW: Math.max(130, opt.en.length * 9.5 + 28),
-        boxH: 38
+        y: laneTop + idx * laneGap,
+        dirSign: dirSigns[idx],
+        speedFactor: (isMobile ? 0.68 : 0.88) + (idx % 3) * 0.08,
+        boxW,
+        boxH
       };
     });
 
@@ -754,24 +782,25 @@
 
       let lockedTarget = null;
       for (const t of targets) {
-        const inCircle = Math.hypot(pt.x - (t.x - t.boxW / 2 - 12), pt.y - t.y) <= t.r + 12;
         const inBox =
-          Math.abs(pt.x - t.x) <= t.boxW / 2 + 10 &&
+          Math.abs(pt.x - t.x) <= t.boxW / 2 + 14 &&
           Math.abs(pt.y - t.y) <= t.boxH / 2 + 12;
-        if (inCircle || inBox) {
+        if (inBox) {
           lockedTarget = t;
           break;
         }
       }
 
       const startX = W / 2;
-      const startY = H - 22;
+      const startY = H - 18;
       const angle = Math.atan2(pt.y - startY, pt.x - startX);
+      const dartSpeed = isMobile ? 760 : 920;
       dart = {
         x: startX,
         y: startY,
-        vx: Math.cos(angle) * 860,
-        vy: Math.sin(angle) * 860,
+        vx: Math.cos(angle) * dartSpeed,
+        vy: Math.sin(angle) * dartSpeed,
+        speed: dartSpeed,
         lockedTarget
       };
     }
@@ -780,7 +809,7 @@
     canvas.addEventListener("pointerdown", onFire);
 
     function checkHit(t, dx, dy) {
-      return Math.abs(dx - t.x) <= t.boxW / 2 + 8 && Math.abs(dy - t.y) <= 26;
+      return Math.abs(dx - t.x) <= t.boxW / 2 + 8 && Math.abs(dy - t.y) <= t.boxH / 2 + 6;
     }
 
     function loop(now) {
@@ -799,63 +828,65 @@
 
       ctx.clearRect(0, 0, W, H);
 
-      ctx.strokeStyle = "rgba(56, 189, 248, 0.12)";
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.14)";
       ctx.lineWidth = 1;
       targets.forEach((t) => {
         ctx.beginPath();
-        ctx.moveTo(20, t.y);
-        ctx.lineTo(W - 20, t.y);
+        ctx.moveTo(12, t.y);
+        ctx.lineTo(W - 12, t.y);
         ctx.stroke();
       });
 
       targets.forEach((t) => {
         t.x += t.dirSign * prof.dartSpeedPx * t.speedFactor * dt;
-        const margin = t.boxW / 2 + 24;
-        if (t.x < margin) {
+        const margin = t.boxW / 2 + 10;
+        if (t.x <= margin) {
           t.x = margin;
           t.dirSign = 1;
-        } else if (t.x > W - margin) {
+        } else if (t.x >= W - margin) {
           t.x = W - margin;
           t.dirSign = -1;
         }
 
-        ctx.beginPath();
-        ctx.arc(t.x - t.boxW / 2 - 12, t.y, 13, 0, Math.PI * 2);
-        ctx.fillStyle = "#ef4444";
-        ctx.fill();
-        ctx.beginPath();
-        ctx.arc(t.x - t.boxW / 2 - 12, t.y, 8, 0, Math.PI * 2);
-        ctx.fillStyle = "#f8fafc";
-        ctx.fill();
-        ctx.beginPath();
-        ctx.arc(t.x - t.boxW / 2 - 12, t.y, 4, 0, Math.PI * 2);
-        ctx.fillStyle = "#ef4444";
-        ctx.fill();
-
+        // 高對比標靶單字牌（左側內嵌紅白靶心，最大化文字顯示空間）
         ctx.fillStyle = "#1e293b";
         ctx.strokeStyle = "#38bdf8";
-        ctx.lineWidth = 2.2;
-        roundRect(ctx, t.x - t.boxW / 2, t.y - t.boxH / 2, t.boxW, t.boxH, 10, true, true);
+        ctx.lineWidth = 2.4;
+        roundRect(ctx, t.x - t.boxW / 2, t.y - t.boxH / 2, t.boxW, t.boxH, 11, true, true);
 
+        const bullX = t.x - t.boxW / 2 + 16;
+        ctx.beginPath();
+        ctx.arc(bullX, t.y, 9, 0, Math.PI * 2);
+        ctx.fillStyle = "#ef4444";
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(bullX, t.y, 5.5, 0, Math.PI * 2);
         ctx.fillStyle = "#f8fafc";
-        ctx.font = "bold 16px 'Microsoft JhengHei', sans-serif";
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(bullX, t.y, 2.5, 0, Math.PI * 2);
+        ctx.fillStyle = "#ef4444";
+        ctx.fill();
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = `900 ${t.fontPx}px 'Microsoft JhengHei', sans-serif`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillText(t.opt.en, t.x, t.y + 1);
+        ctx.fillText(t.opt.en, t.x + 8, t.y + 1);
       });
 
       const baseX = W / 2;
-      const baseY = H - 16;
+      const baseY = H - 14;
       const aimAngle = Math.atan2(aimY - baseY, aimX - baseX);
       ctx.save();
       ctx.translate(baseX, baseY);
       ctx.rotate(aimAngle);
       ctx.fillStyle = "#fbbf24";
       ctx.beginPath();
-      ctx.moveTo(24, 0);
-      ctx.lineTo(-10, -9);
+      ctx.moveTo(22, 0);
+      ctx.lineTo(-10, -8);
       ctx.lineTo(-5, 0);
-      ctx.lineTo(-10, 9);
+      ctx.lineTo(-10, 8);
       ctx.closePath();
       ctx.fill();
       ctx.restore();
@@ -863,8 +894,8 @@
       if (dart) {
         if (dart.lockedTarget) {
           const ang = Math.atan2(dart.lockedTarget.y - dart.y, dart.lockedTarget.x - dart.x);
-          dart.vx = Math.cos(ang) * 920;
-          dart.vy = Math.sin(ang) * 920;
+          dart.vx = Math.cos(ang) * dart.speed;
+          dart.vy = Math.sin(ang) * dart.speed;
         }
         dart.x += dart.vx * dt;
         dart.y += dart.vy * dt;
@@ -875,8 +906,8 @@
         ctx.fillStyle = "#38bdf8";
         ctx.beginPath();
         ctx.moveTo(16, 0);
-        ctx.lineTo(-12, -6);
-        ctx.lineTo(-12, 6);
+        ctx.lineTo(-11, -6);
+        ctx.lineTo(-11, 6);
         ctx.closePath();
         ctx.fill();
         ctx.restore();
@@ -907,12 +938,13 @@
   }
 
   // =========================================================================
-  // 關卡三：貪食蛇（Word Snake，英翻中）— 降速穩定操控＋中央安全巡航道
+  // 關卡三：貪食蛇（Word Snake，英翻中）— 手機同屏緊湊棋盤＋滑動手勢＋安全跑道
   // =========================================================================
   function mountWordSnake(q, onDone) {
-    const COLS = 16;
-    const ROWS = 9;
-    const CELL = 38;
+    const isMobile = window.innerWidth <= 680;
+    const COLS = isMobile ? 11 : 16;
+    const ROWS = isMobile ? 7 : 9;
+    const CELL = isMobile ? 29 : 38;
     const W = COLS * CELL;
     const H = ROWS * CELL;
     const BADGES = [
@@ -927,18 +959,18 @@
     let ended = false;
     let stepTimeout = null;
 
-    // 將四顆大力丸配置於上下兩側 (y=1 與 y=7)，保留中間 y=3,4,5 為安全看題巡航道！
+    // 將四顆大力丸配置於上下兩側，保留中央橫排為無障礙看題巡航跑道
     const pills = q.options.map((opt, idx) => ({
       opt,
       code: BADGES[idx].code,
       color: BADGES[idx].color,
-      gx: idx % 2 === 0 ? 3 : COLS - 4,
+      gx: idx % 2 === 0 ? (isMobile ? 2 : 3) : COLS - (isMobile ? 3 : 4),
       gy: idx < 2 ? 1 : ROWS - 2
     }));
 
     el.gameArena.innerHTML = `
       <div class="arcade-canvas-wrap">
-        <canvas class="arcade-canvas" width="${W}" height="${H}"></canvas>
+        <canvas class="arcade-canvas"></canvas>
         <div class="snake-legend">
           ${pills
             .map(
@@ -964,12 +996,14 @@
     `;
 
     const canvas = el.gameArena.querySelector("canvas");
-    const ctx = canvas.getContext("2d");
+    const ctx = setupHiDPICanvas(canvas, W, H);
 
+    const midY = Math.floor(ROWS / 2);
+    const midX = Math.floor(COLS / 2);
     const snake = [
-      { x: 7, y: 4 },
-      { x: 6, y: 4 },
-      { x: 5, y: 4 }
+      { x: midX, y: midY },
+      { x: midX - 1, y: midY },
+      { x: midX - 2, y: midY }
     ];
     let dir = { x: 1, y: 0 };
     let nextDir = { x: 1, y: 0 };
@@ -996,6 +1030,26 @@
       }
     }
 
+    // 支援在貪食蛇畫布上直接手指滑動（Swipe）轉向
+    let swipeStart = null;
+    function onSwipeStart(e) {
+      swipeStart = { x: e.clientX, y: e.clientY };
+    }
+    function onSwipeEnd(e) {
+      if (!swipeStart) return;
+      const dx = e.clientX - swipeStart.x;
+      const dy = e.clientY - swipeStart.y;
+      swipeStart = null;
+      if (Math.hypot(dx, dy) < 18) return;
+      if (Math.abs(dx) > Math.abs(dy)) {
+        setDirection(dx > 0 ? 1 : -1, 0);
+      } else {
+        setDirection(0, dy > 0 ? 1 : -1);
+      }
+    }
+
+    canvas.addEventListener("pointerdown", onSwipeStart);
+    canvas.addEventListener("pointerup", onSwipeEnd);
     window.addEventListener("keydown", onKeyDown);
 
     el.gameArena.querySelectorAll("[data-dir]").forEach((btn) => {
@@ -1013,7 +1067,7 @@
       ctx.fillStyle = "#090f1d";
       ctx.fillRect(0, 0, W, H);
 
-      ctx.strokeStyle = "rgba(148, 163, 184, 0.08)";
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.09)";
       for (let x = 0; x <= COLS; x++) {
         ctx.beginPath();
         ctx.moveTo(x * CELL, 0);
@@ -1027,37 +1081,41 @@
         ctx.stroke();
       }
 
-      // 大力丸與清晰中文標籤（上方兩顆標籤顯示在丸子下方，下方兩顆顯示在丸子上方，絕不切邊）
+      const pillRadius = isMobile ? 12.5 : 16;
+      const labelFontPx = isMobile ? 12.5 : 14;
+
       pills.forEach((p) => {
         const cx = p.gx * CELL + CELL / 2;
         const cy = p.gy * CELL + CELL / 2;
 
         ctx.beginPath();
-        ctx.arc(cx, cy, 16, 0, Math.PI * 2);
+        ctx.arc(cx, cy, pillRadius, 0, Math.PI * 2);
         ctx.fillStyle = p.color;
         ctx.fill();
 
         ctx.fillStyle = "#0f172a";
-        ctx.font = "900 15px sans-serif";
+        ctx.font = `900 ${isMobile ? 13 : 15}px sans-serif`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillText(p.code, cx, cy + 1);
 
-        const label = `${p.code}: ${p.opt.zh}`;
-        ctx.font = "bold 13.5px 'Microsoft JhengHei', sans-serif";
-        const tw = ctx.measureText(label).width + 16;
-        const labelY = p.gy <= 2 ? cy + 28 : cy - 28;
+        const label = `${p.code}:${p.opt.zh}`;
+        ctx.font = `bold ${labelFontPx}px 'Microsoft JhengHei', sans-serif`;
+        const tw = Math.min(W * 0.47, ctx.measureText(label).width + 12);
+        const clampedX = Math.max(tw / 2 + 4, Math.min(W - tw / 2 - 4, cx));
+        const offset = isMobile ? 22 : 28;
+        const labelY = p.gy <= 2 ? cy + offset : cy - offset;
+
         ctx.fillStyle = "rgba(15, 23, 42, 0.94)";
         ctx.strokeStyle = p.color;
-        ctx.lineWidth = 1.6;
-        roundRect(ctx, cx - tw / 2, labelY - 11, tw, 22, 6, true, true);
+        ctx.lineWidth = 1.5;
+        roundRect(ctx, clampedX - tw / 2, labelY - 10, tw, 20, 6, true, true);
         ctx.fillStyle = "#f8fafc";
-        ctx.fillText(label, cx, labelY + 1);
+        ctx.fillText(label, clampedX, labelY + 1, tw - 8);
       });
 
-      // 貪食蛇與方向眼睛標示
       snake.forEach((seg, idx) => {
-        const pad = idx === 0 ? 2 : 5;
+        const pad = idx === 0 ? 2 : 4;
         ctx.fillStyle = idx === 0 ? "#34d399" : "#10b981";
         roundRect(
           ctx,
@@ -1065,7 +1123,7 @@
           seg.y * CELL + pad,
           CELL - pad * 2,
           CELL - pad * 2,
-          8,
+          7,
           true,
           false
         );
@@ -1096,7 +1154,6 @@
     }
 
     drawBoard();
-    // 開場預留 700ms 看題緩衝後再開始緩步移動
     stepTimeout = setTimeout(stepSnake, 700);
 
     const timerInterval = setInterval(() => {
@@ -1115,17 +1172,21 @@
       ended = true;
       clearTimeout(stepTimeout);
       clearInterval(timerInterval);
+      canvas.removeEventListener("pointerdown", onSwipeStart);
+      canvas.removeEventListener("pointerup", onSwipeEnd);
       window.removeEventListener("keydown", onKeyDown);
     };
   }
 
   // =========================================================================
-  // 關卡四：接水果（Fruit Catcher，英翻中）— 採用真實時間差 (dt) 物理校正
+  // 關卡四：接水果（Fruit Catcher，英翻中）— 大圖大字＋真隨機洗牌袋演算法
   // =========================================================================
   function mountFruitCatcher(q, onDone) {
-    const W = 760;
-    const H = 360;
-    const FRUITS = ["🍎", "🍊", "🍋", "🍇"];
+    const isMobile = window.innerWidth <= 680;
+    const arenaInnerW = Math.max(296, (el.gameArena.clientWidth || 350) - (isMobile ? 16 : 32));
+    const W = isMobile ? Math.min(420, arenaInnerW) : 760;
+    const H = isMobile ? 290 : 360;
+    const FRUITS = ["🍎", "🍊", "🍋", "🍇", "🍓", "🍑"];
     let elapsedMs = 0;
     let prevNow = performance.now();
     let ended = false;
@@ -1133,7 +1194,7 @@
 
     el.gameArena.innerHTML = `
       <div class="arcade-canvas-wrap">
-        <canvas class="arcade-canvas" width="${W}" height="${H}"></canvas>
+        <canvas class="arcade-canvas"></canvas>
         <div class="touch-controls">
           <button type="button" class="ctrl-btn" id="fruit-left">◀ 左移果籃</button>
           <button type="button" class="ctrl-btn" id="fruit-right">右移果籃 ▶</button>
@@ -1142,34 +1203,64 @@
     `;
 
     const canvas = el.gameArena.querySelector("canvas");
-    const ctx = canvas.getContext("2d");
+    const ctx = setupHiDPICanvas(canvas, W, H);
 
     let basketX = W / 2;
-    const basketW = 130;
-    const basketY = H - 38;
+    const basketW = isMobile ? 112 : 146;
+    const basketY = H - (isMobile ? 34 : 40);
     let moveLeft = false;
     let moveRight = false;
 
     const falling = [];
     let sinceSpawnMs = 9999;
-    let spawnCounter = 0;
+
+    // 真隨機洗牌袋（Shuffle Bag）：每 4 顆水果必定是 4 個選項的隨機排列，第 1~4 顆出現正解機率完全均等 (各 25%)！
+    let optionBag = [];
+    let emojiBag = [];
+    let laneBag = [];
+    let lastSpawnedEn = null;
+
+    const emojiFontPx = isMobile ? 34 : 38;
+    const labelFontPx = isMobile ? 17 : 18.5;
+    const labelBoxH = isMobile ? 31 : 34;
 
     function spawnFruit() {
-      let chosenOpt;
-      if (spawnCounter % 3 === 1) {
-        chosenOpt = q.target;
-      } else {
-        chosenOpt = q.options[spawnCounter % q.options.length];
+      if (optionBag.length === 0) {
+        optionBag = shuffle(q.options);
+        if (optionBag.length > 1 && optionBag[0].en === lastSpawnedEn) {
+          [optionBag[0], optionBag[optionBag.length - 1]] = [
+            optionBag[optionBag.length - 1],
+            optionBag[0]
+          ];
+        }
       }
-      const emoji = FRUITS[spawnCounter % FRUITS.length];
-      spawnCounter += 1;
+      if (emojiBag.length === 0) {
+        emojiBag = shuffle(FRUITS);
+      }
+      if (laneBag.length === 0) {
+        laneBag = shuffle([0, 1, 2]);
+      }
+
+      const chosenOpt = optionBag.shift();
+      lastSpawnedEn = chosenOpt.en;
+      const emoji = emojiBag.shift();
+      const lane = laneBag.shift();
+
+      ctx.font = `900 ${labelFontPx}px 'Microsoft JhengHei', sans-serif`;
+      const boxW = Math.min(W - 20, Math.max(isMobile ? 88 : 104, ctx.measureText(chosenOpt.zh).width + 24));
+      const minX = boxW / 2 + 8;
+      const maxX = Math.max(minX, W - boxW / 2 - 8);
+      const span = maxX - minX;
+      const zoneW = span / 3;
+      const spawnX = minX + lane * zoneW + Math.random() * zoneW;
 
       falling.push({
         opt: chosenOpt,
         emoji,
-        x: 95 + Math.random() * (W - 190),
-        y: 38,
-        speedFactor: 0.9 + Math.random() * 0.22
+        boxW,
+        x: spawnX,
+        y: 34,
+        speedFactor: (isMobile ? 0.85 : 0.92) + Math.random() * 0.2
       });
       sinceSpawnMs = 0;
     }
@@ -1177,7 +1268,7 @@
     function onPointerMove(e) {
       const rect = canvas.getBoundingClientRect();
       const x = ((e.clientX - rect.left) / rect.width) * W;
-      basketX = Math.max(basketW / 2 + 10, Math.min(W - basketW / 2 - 10, x));
+      basketX = Math.max(basketW / 2 + 6, Math.min(W - basketW / 2 - 6, x));
     }
 
     function onKeyDown(e) {
@@ -1225,16 +1316,16 @@
         spawnFruit();
       }
 
-      if (moveLeft) basketX = Math.max(basketW / 2 + 10, basketX - prof.basketSpeedPx * dt);
-      if (moveRight) basketX = Math.min(W - basketW / 2 - 10, basketX + prof.basketSpeedPx * dt);
+      if (moveLeft) basketX = Math.max(basketW / 2 + 6, basketX - prof.basketSpeedPx * dt);
+      if (moveRight) basketX = Math.min(W - basketW / 2 - 6, basketX + prof.basketSpeedPx * dt);
 
       ctx.clearRect(0, 0, W, H);
 
       ctx.fillStyle = "#14532d";
-      ctx.fillRect(0, 0, W, 28);
-      for (let cx = 35; cx < W; cx += 70) {
+      ctx.fillRect(0, 0, W, 24);
+      for (let cx = 28; cx < W + 20; cx += 56) {
         ctx.beginPath();
-        ctx.arc(cx, 26, 22, 0, Math.PI * 2);
+        ctx.arc(cx, 22, 19, 0, Math.PI * 2);
         ctx.fillStyle = "#15803d";
         ctx.fill();
       }
@@ -1243,24 +1334,25 @@
         const f = falling[i];
         f.y += prof.fruitSpeedPx * f.speedFactor * dt;
 
-        ctx.font = "28px sans-serif";
+        ctx.font = `${emojiFontPx}px sans-serif`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillText(f.emoji, f.x, f.y);
 
-        ctx.font = "bold 14px 'Microsoft JhengHei', sans-serif";
-        const tw = Math.max(78, ctx.measureText(f.opt.zh).width + 20);
+        const tagTop = f.y + (isMobile ? 19 : 21);
         ctx.fillStyle = "#1e293b";
         ctx.strokeStyle = "#f472b6";
-        ctx.lineWidth = 1.8;
-        roundRect(ctx, f.x - tw / 2, f.y + 16, tw, 26, 8, true, true);
-        ctx.fillStyle = "#f8fafc";
-        ctx.fillText(f.opt.zh, f.x, f.y + 29);
+        ctx.lineWidth = 2.2;
+        roundRect(ctx, f.x - f.boxW / 2, tagTop, f.boxW, labelBoxH, 9, true, true);
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = `900 ${labelFontPx}px 'Microsoft JhengHei', sans-serif`;
+        ctx.fillText(f.opt.zh, f.x, tagTop + labelBoxH / 2 + 1, f.boxW - 12);
 
         if (
-          f.y + 26 >= basketY - 8 &&
+          tagTop + labelBoxH >= basketY - 4 &&
           f.y <= basketY + 26 &&
-          Math.abs(f.x - basketX) <= basketW / 2 + 14
+          Math.abs(f.x - basketX) <= basketW / 2 + 16
         ) {
           ended = true;
           window.arcadeAudio.playAction();
@@ -1268,7 +1360,7 @@
           return;
         }
 
-        if (f.y > H + 40) {
+        if (f.y > H + 50) {
           falling.splice(i, 1);
         }
       }
@@ -1277,12 +1369,12 @@
       ctx.beginPath();
       ctx.moveTo(basketX - basketW / 2, basketY);
       ctx.lineTo(basketX + basketW / 2, basketY);
-      ctx.lineTo(basketX + basketW / 2 - 14, basketY + 28);
-      ctx.lineTo(basketX - basketW / 2 + 14, basketY + 28);
+      ctx.lineTo(basketX + basketW / 2 - 12, basketY + 28);
+      ctx.lineTo(basketX - basketW / 2 + 12, basketY + 28);
       ctx.closePath();
       ctx.fill();
       ctx.fillStyle = "#0f172a";
-      ctx.font = "bold 13px 'Microsoft JhengHei', sans-serif";
+      ctx.font = `900 ${isMobile ? 13.5 : 14.5}px 'Microsoft JhengHei', sans-serif`;
       ctx.fillText("🧺 接字果籃", basketX, basketY + 15);
 
       rafId = requestAnimationFrame(loop);
