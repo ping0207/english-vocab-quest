@@ -507,13 +507,21 @@ button {
 }
 
 /* 遊戲舞台區 */
+body.in-stage-mode .container {
+  margin: 10px auto 20px;
+}
+
+.stage-screen.card {
+  padding: 16px 20px;
+}
+
 .stage-hud {
   display: flex;
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
   gap: 10px;
-  margin-bottom: 12px;
+  margin-bottom: 8px;
 }
 
 .stage-hud-left,
@@ -551,11 +559,11 @@ button {
 
 .timer-track {
   width: 100%;
-  height: 10px;
+  height: 8px;
   background: #0f172a;
   border-radius: 999px;
   overflow: hidden;
-  margin-bottom: 14px;
+  margin-bottom: 10px;
 }
 
 .timer-bar {
@@ -568,15 +576,15 @@ button {
 .prompt-box {
   background: linear-gradient(180deg, #1e293b, #0f172a);
   border: 2px solid #4f46e5;
-  border-radius: 16px;
-  padding: 14px 18px;
+  border-radius: 14px;
+  padding: 10px 16px;
   text-align: center;
-  margin-bottom: 16px;
+  margin-bottom: 10px;
 }
 
 .prompt-dir {
   display: inline-block;
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   font-weight: 700;
   color: var(--accent-cyan);
   letter-spacing: 1px;
@@ -587,14 +595,15 @@ button {
   justify-content: center;
   align-items: center;
   gap: 12px;
-  margin: 4px 0;
+  margin: 2px 0;
   flex-wrap: wrap;
 }
 
 .prompt-text {
-  font-size: 1.95rem;
+  font-size: 1.72rem;
   font-weight: 900;
   color: var(--accent-gold);
+  line-height: 1.25;
 }
 
 .btn-speak {
@@ -626,10 +635,10 @@ button {
   position: relative;
   background: #0b1324;
   border: 2px solid #334155;
-  border-radius: 18px;
-  min-height: 390px;
+  border-radius: 16px;
+  min-height: 0;
   overflow: hidden;
-  padding: 16px;
+  padding: 12px;
 }
 
 /* 關卡一：打地鼠 */
@@ -714,7 +723,7 @@ button {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
 }
 
 .arcade-canvas {
@@ -728,51 +737,19 @@ button {
   cursor: crosshair;
 }
 
-.snake-legend {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 8px;
-  width: 100%;
-  max-width: 780px;
-}
-
-.legend-pill {
-  background: #1e293b;
-  border: 2px solid #475569;
-  border-radius: 10px;
-  padding: 7px 12px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-weight: 700;
-  font-size: 0.95rem;
-}
-
-.legend-tag {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  color: #0f172a;
-  font-weight: 900;
-  flex-shrink: 0;
-}
-
 .touch-controls {
   display: flex;
   justify-content: center;
   align-items: center;
   gap: 10px;
-  margin-top: 4px;
+  margin-top: 2px;
 }
 
 .dpad-grid {
   display: grid;
-  grid-template-columns: repeat(3, 54px);
-  grid-template-rows: repeat(2, 46px);
-  gap: 6px;
+  grid-template-columns: repeat(3, 56px);
+  grid-template-rows: repeat(2, 40px);
+  gap: 5px;
 }
 
 .ctrl-btn {
@@ -780,10 +757,11 @@ button {
   color: #f8fafc;
   border: 1.5px solid #475569;
   border-radius: 10px;
-  font-size: 1.15rem;
+  font-size: 1.08rem;
   font-weight: 800;
-  min-width: 54px;
-  height: 46px;
+  min-width: 56px;
+  height: 40px;
+  padding: 0 12px;
 }
 
 .ctrl-btn:active {
